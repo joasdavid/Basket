@@ -1,0 +1,3 @@
+package pt.jvp.basket
+
+data class ShoppingItem(val id: String, val name: String)
