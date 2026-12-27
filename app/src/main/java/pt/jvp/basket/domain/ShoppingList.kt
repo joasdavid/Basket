@@ -1,27 +1,33 @@
-package pt.jvp.basket
+package pt.jvp.basket.domain
 
 import java.util.UUID
+import pt.jvp.basket.domain.model.ShoppingItem
+import pt.jvp.basket.domain.model.Store
+import pt.jvp.basket.domain.model.StoreListFilter
+import pt.jvp.basket.domain.repository.ShoppingItemRepository
+import pt.jvp.basket.domain.repository.StoreRepository
 
-class ShoppingListState {
-    private val mutableItems = mutableListOf<ShoppingItem>()
-    private val mutableStores = mutableListOf<Store>()
-
+class ShoppingList(
+    private val itemRepository: ShoppingItemRepository,
+    private val storeRepository: StoreRepository,
+    private val idGenerator: () -> String = { UUID.randomUUID().toString() },
+) {
     val items: List<ShoppingItem>
-        get() = mutableItems.toList()
+        get() = itemRepository.items.value
 
     val stores: List<Store>
-        get() = mutableStores.toList()
+        get() = storeRepository.stores.value
 
     fun itemsMatching(filter: StoreListFilter): List<ShoppingItem> {
         return when (filter) {
             StoreListFilter.All -> items
-            StoreListFilter.WithoutStore -> mutableItems.filter { it.storeId == null }
-            is StoreListFilter.ByStore -> mutableItems.filter { it.storeId == filter.storeId }
+            StoreListFilter.WithoutStore -> items.filter { it.storeId == null }
+            is StoreListFilter.ByStore -> items.filter { it.storeId == filter.storeId }
         }
     }
 
     fun hasItemsWithoutStore(): Boolean {
-        return mutableItems.any { it.storeId == null }
+        return items.any { it.storeId == null }
     }
 
     fun addItem(name: String, quantity: String? = null, storeId: String? = null): ShoppingItem? {
@@ -31,12 +37,12 @@ class ShoppingListState {
         }
         val trimmedQuantity = quantity?.trim()?.takeIf { it.isNotEmpty() }
         val item = ShoppingItem(
-            id = UUID.randomUUID().toString(),
+            id = idGenerator(),
             name = trimmedName,
             quantity = trimmedQuantity,
             storeId = resolvedStoreId(storeId),
         )
-        mutableItems.add(item)
+        itemRepository.add(item)
         return item
     }
 
@@ -50,36 +56,28 @@ class ShoppingListState {
         if (trimmedName.isEmpty()) {
             return null
         }
-        val index = mutableItems.indexOfFirst { it.id == id }
-        if (index < 0) {
-            return null
-        }
+        val current = items.firstOrNull { it.id == id } ?: return null
         val trimmedQuantity = quantity?.trim()?.takeIf { it.isNotEmpty() }
-        val updated = mutableItems[index].copy(
+        val updated = current.copy(
             name = trimmedName,
             quantity = trimmedQuantity,
             storeId = resolvedStoreId(storeId),
         )
-        mutableItems[index] = updated
-        return updated
+        return if (itemRepository.update(updated)) updated else null
     }
 
     fun removeItem(id: String): Boolean {
-        return mutableItems.removeAll { it.id == id }
+        return itemRepository.remove(id)
     }
 
     fun setPurchased(id: String, isPurchased: Boolean): ShoppingItem? {
-        val index = mutableItems.indexOfFirst { it.id == id }
-        if (index < 0) {
-            return null
-        }
-        val updated = mutableItems[index].copy(isPurchased = isPurchased)
-        mutableItems[index] = updated
-        return updated
+        val current = items.firstOrNull { it.id == id } ?: return null
+        val updated = current.copy(isPurchased = isPurchased)
+        return if (itemRepository.update(updated)) updated else null
     }
 
     fun togglePurchased(id: String): ShoppingItem? {
-        val current = mutableItems.firstOrNull { it.id == id } ?: return null
+        val current = items.firstOrNull { it.id == id } ?: return null
         return setPurchased(id, !current.isPurchased)
     }
 
@@ -89,10 +87,10 @@ class ShoppingListState {
             return null
         }
         val store = Store(
-            id = UUID.randomUUID().toString(),
+            id = idGenerator(),
             name = trimmedName,
         )
-        mutableStores.add(store)
+        storeRepository.add(store)
         return store
     }
 
@@ -101,21 +99,15 @@ class ShoppingListState {
         if (trimmedName.isEmpty() || storeNameTaken(trimmedName, exceptId = id)) {
             return null
         }
-        val index = mutableStores.indexOfFirst { it.id == id }
-        if (index < 0) {
-            return null
-        }
-        val updated = mutableStores[index].copy(name = trimmedName)
-        mutableStores[index] = updated
-        return updated
+        val current = stores.firstOrNull { it.id == id } ?: return null
+        val updated = current.copy(name = trimmedName)
+        return if (storeRepository.update(updated)) updated else null
     }
 
     fun removeStore(id: String): Boolean {
-        val removed = mutableStores.removeAll { it.id == id }
+        val removed = storeRepository.remove(id)
         if (removed) {
-            mutableItems.replaceAll { item ->
-                if (item.storeId == id) item.copy(storeId = null) else item
-            }
+            itemRepository.clearStoreId(id)
         }
         return removed
     }
@@ -125,8 +117,20 @@ class ShoppingListState {
         if (trimmedName.isEmpty()) {
             return false
         }
-        return mutableStores.any { store ->
+        return stores.any { store ->
             store.id != exceptId && store.name.equals(trimmedName, ignoreCase = true)
+        }
+    }
+
+    fun resolvedFilter(filter: StoreListFilter): StoreListFilter {
+        return when (filter) {
+            StoreListFilter.All -> filter
+            StoreListFilter.WithoutStore -> {
+                if (hasItemsWithoutStore()) filter else StoreListFilter.All
+            }
+            is StoreListFilter.ByStore -> {
+                if (stores.any { it.id == filter.storeId }) filter else StoreListFilter.All
+            }
         }
     }
 
@@ -134,6 +138,6 @@ class ShoppingListState {
         if (storeId == null) {
             return null
         }
-        return storeId.takeIf { id -> mutableStores.any { it.id == id } }
+        return storeId.takeIf { id -> stores.any { it.id == id } }
     }
 }

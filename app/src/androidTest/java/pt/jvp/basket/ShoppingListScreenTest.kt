@@ -23,15 +23,29 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
+import pt.jvp.basket.data.InMemoryShoppingItemRepository
+import pt.jvp.basket.data.InMemoryStoreRepository
+import pt.jvp.basket.domain.repository.ShoppingItemRepository
+import pt.jvp.basket.domain.repository.StoreRepository
 
 @RunWith(AndroidJUnit4::class)
 class ShoppingListScreenTest {
 
     @get:Rule
     val composeTestRule = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun resetAppState() {
+        val koin = GlobalContext.get()
+        (koin.get<ShoppingItemRepository>() as InMemoryShoppingItemRepository).clear()
+        (koin.get<StoreRepository>() as InMemoryStoreRepository).clear()
+        composeTestRule.waitForIdle()
+    }
 
     @Test
     fun openingList_showsTitleAndEmptyState() {

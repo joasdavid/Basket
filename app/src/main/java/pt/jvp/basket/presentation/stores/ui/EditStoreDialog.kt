@@ -1,4 +1,4 @@
-package pt.jvp.basket
+package pt.jvp.basket.presentation.stores.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+
+import pt.jvp.basket.R
+import pt.jvp.basket.ShoppingListTestTags
+import pt.jvp.basket.domain.model.Store
 
 @Composable
 fun EditStoreDialog(

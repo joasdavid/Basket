@@ -1,4 +1,4 @@
-package pt.jvp.basket
+package pt.jvp.basket.domain.model
 
 sealed interface StoreListFilter {
     data object All : StoreListFilter

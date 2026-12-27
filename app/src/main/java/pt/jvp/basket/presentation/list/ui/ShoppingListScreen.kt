@@ -1,4 +1,4 @@
-package pt.jvp.basket
+package pt.jvp.basket.presentation.list.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,22 +40,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+
+import pt.jvp.basket.R
+import pt.jvp.basket.ShoppingListTestTags
+import pt.jvp.basket.domain.model.ShoppingItem
+import pt.jvp.basket.domain.model.Store
+import pt.jvp.basket.domain.model.StoreListFilter
+import pt.jvp.basket.presentation.list.ShoppingListIntent
+import pt.jvp.basket.presentation.list.ShoppingListUiState
 import pt.jvp.basket.ui.theme.BasketTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShoppingListScreen(
-    items: List<ShoppingItem>,
-    stores: List<Store>,
-    storeFilter: StoreListFilter,
-    hasItemsWithoutStore: Boolean,
-    isUnfilteredListEmpty: Boolean,
-    onStoreFilterSelected: (StoreListFilter) -> Unit,
-    onAddItemClick: () -> Unit,
-    onItemClick: (ShoppingItem) -> Unit,
-    onPurchasedChange: (ShoppingItem, Boolean) -> Unit,
-    onDeleteRequest: (ShoppingItem) -> Unit,
-    onManageStoresClick: () -> Unit,
+    state: ShoppingListUiState,
+    onIntent: (ShoppingListIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -65,7 +64,7 @@ fun ShoppingListScreen(
                 title = { Text(text = stringResource(R.string.shopping_list_title)) },
                 actions = {
                     TextButton(
-                        onClick = onManageStoresClick,
+                        onClick = { onIntent(ShoppingListIntent.ManageStoresClicked) },
                         modifier = Modifier.testTag(ShoppingListTestTags.MANAGE_STORES),
                     ) {
                         Text(text = stringResource(R.string.manage_stores))
@@ -75,7 +74,7 @@ fun ShoppingListScreen(
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = onAddItemClick,
+                onClick = { onIntent(ShoppingListIntent.AddItemClicked) },
                 modifier = Modifier.testTag(ShoppingListTestTags.ADD_ITEM),
             ) {
                 Icon(
@@ -90,23 +89,25 @@ fun ShoppingListScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            if (stores.isNotEmpty()) {
+            if (state.stores.isNotEmpty()) {
                 StoreFilterBar(
-                    stores = stores,
-                    storeFilter = storeFilter,
-                    hasItemsWithoutStore = hasItemsWithoutStore,
-                    onStoreFilterSelected = onStoreFilterSelected,
+                    stores = state.stores,
+                    storeFilter = state.storeFilter,
+                    hasItemsWithoutStore = state.hasItemsWithoutStore,
+                    onStoreFilterSelected = { filter ->
+                        onIntent(ShoppingListIntent.StoreFilterSelected(filter))
+                    },
                 )
             }
-            if (items.isEmpty()) {
+            if (state.items.isEmpty()) {
                 val emptyMessage = when {
-                    isUnfilteredListEmpty -> stringResource(R.string.empty_shopping_list)
-                    storeFilter is StoreListFilter.WithoutStore -> {
+                    state.isUnfilteredListEmpty -> stringResource(R.string.empty_shopping_list)
+                    state.storeFilter is StoreListFilter.WithoutStore -> {
                         stringResource(R.string.empty_filtered_without_store)
                     }
                     else -> stringResource(R.string.empty_filtered_shopping_list)
                 }
-                val emptyTag = if (isUnfilteredListEmpty) {
+                val emptyTag = if (state.isUnfilteredListEmpty) {
                     ShoppingListTestTags.EMPTY_STATE
                 } else {
                     ShoppingListTestTags.EMPTY_FILTERED_STATE
@@ -124,18 +125,48 @@ fun ShoppingListScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    items(items, key = { it.id }) { item ->
+                    items(state.items, key = { it.id }) { item ->
                         ShoppingListRow(
                             item = item,
-                            storeName = stores.firstOrNull { it.id == item.storeId }?.name,
-                            onItemClick = { onItemClick(item) },
-                            onPurchasedChange = { purchased -> onPurchasedChange(item, purchased) },
-                            onDeleteRequest = { onDeleteRequest(item) },
+                            storeName = state.stores.firstOrNull { it.id == item.storeId }?.name,
+                            onItemClick = { onIntent(ShoppingListIntent.ItemClicked(item)) },
+                            onPurchasedChange = { purchased ->
+                                onIntent(ShoppingListIntent.PurchasedChanged(item, purchased))
+                            },
+                            onDeleteRequest = { onIntent(ShoppingListIntent.DeleteRequested(item)) },
                         )
                     }
                 }
             }
         }
+    }
+
+    if (state.isCreateDialogVisible) {
+        CreateItemDialog(
+            stores = state.stores,
+            onConfirm = { name, quantity, storeId ->
+                onIntent(ShoppingListIntent.CreateItemConfirmed(name, quantity, storeId))
+            },
+            onDismiss = { onIntent(ShoppingListIntent.CreateItemDismissed) },
+        )
+    }
+
+    state.itemBeingEdited?.let { item ->
+        EditItemDialog(
+            item = item,
+            stores = state.stores,
+            onConfirm = { name, quantity, storeId ->
+                onIntent(ShoppingListIntent.EditItemConfirmed(name, quantity, storeId))
+            },
+            onDismiss = { onIntent(ShoppingListIntent.EditItemDismissed) },
+        )
+    }
+
+    state.itemPendingDeletion?.let {
+        DeleteItemDialog(
+            onConfirm = { onIntent(ShoppingListIntent.DeleteConfirmed) },
+            onDismiss = { onIntent(ShoppingListIntent.DeleteDismissed) },
+        )
     }
 }
 
@@ -286,17 +317,8 @@ private fun ShoppingListRow(
 fun ShoppingListScreenPreview() {
     BasketTheme {
         ShoppingListScreen(
-            items = emptyList(),
-            stores = emptyList(),
-            storeFilter = StoreListFilter.All,
-            hasItemsWithoutStore = false,
-            isUnfilteredListEmpty = true,
-            onStoreFilterSelected = {},
-            onAddItemClick = {},
-            onItemClick = {},
-            onPurchasedChange = { _, _ -> },
-            onDeleteRequest = {},
-            onManageStoresClick = {},
+            state = ShoppingListUiState(),
+            onIntent = {},
         )
     }
 }
