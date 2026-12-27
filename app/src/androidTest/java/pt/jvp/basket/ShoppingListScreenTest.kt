@@ -29,8 +29,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
-import pt.jvp.basket.data.InMemoryShoppingItemRepository
-import pt.jvp.basket.data.InMemoryStoreRepository
 import pt.jvp.basket.domain.repository.ShoppingItemRepository
 import pt.jvp.basket.domain.repository.StoreRepository
 
@@ -43,8 +41,8 @@ class ShoppingListScreenTest {
     @Before
     fun resetAppState() {
         val koin = GlobalContext.get()
-        (koin.get<ShoppingItemRepository>() as InMemoryShoppingItemRepository).clear()
-        (koin.get<StoreRepository>() as InMemoryStoreRepository).clear()
+        koin.get<ShoppingItemRepository>().clear()
+        koin.get<StoreRepository>().clear()
         composeTestRule.waitForIdle()
     }
 
