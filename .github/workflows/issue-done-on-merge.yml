@@ -1,0 +1,51 @@
+name: Issue done on PR merge
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  issues: write
+  pull-requests: read
+
+jobs:
+  mark-done:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Parse linked issue numbers
+        id: refs
+        env:
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          node .github/scripts/parse-issue-refs.js \
+            --branch "$PR_BRANCH" \
+            --title "$PR_TITLE" \
+            --body "$PR_BODY" \
+            --pull-number "$PR_NUMBER" \
+            > issue-refs.json
+          echo "issues=$(cat issue-refs.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Set issues to Done and close
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUES: ${{ steps.refs.outputs.issues }}
+        run: |
+          set -euo pipefail
+          if [ "$ISSUES" = "[]" ] || [ -z "$ISSUES" ]; then
+            echo "No issue references found in branch or PR body; skipping."
+            exit 0
+          fi
+
+          for n in $(echo "$ISSUES" | jq -r '.[]'); do
+            echo "Closing issue #$n as Done (completed)"
+            gh api --method PATCH "repos/${{ github.repository }}/issues/$n" \
+              -f status="Done" \
+              -f state="closed" \
+              -f state_reason="completed"
+          done
