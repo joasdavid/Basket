@@ -103,6 +103,13 @@ class ShoppingListViewModel(
             is ShoppingListIntent.StoreFilterSelected -> {
                 storeFilter.value = intent.filter
             }
+            is ShoppingListIntent.ItemMoved -> {
+                shoppingList.moveItem(
+                    fromIndex = intent.fromIndex,
+                    toIndex = intent.toIndex,
+                    filter = shoppingList.resolvedFilter(storeFilter.value),
+                )
+            }
             ShoppingListIntent.ManageStoresClicked -> Unit
         }
         syncFilter()

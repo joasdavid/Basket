@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -33,6 +35,7 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -122,19 +125,29 @@ fun ShoppingListScreen(
                     )
                 }
             } else {
+                val listState = rememberLazyListState()
+                val dragDropState = rememberDragDropState(listState) { fromIndex, toIndex ->
+                    onIntent(ShoppingListIntent.ItemMoved(fromIndex, toIndex))
+                }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
+                    state = listState,
                 ) {
-                    items(state.items, key = { it.id }) { item ->
-                        ShoppingListRow(
-                            item = item,
-                            storeName = state.stores.firstOrNull { it.id == item.storeId }?.name,
-                            onItemClick = { onIntent(ShoppingListIntent.ItemClicked(item)) },
-                            onPurchasedChange = { purchased ->
-                                onIntent(ShoppingListIntent.PurchasedChanged(item, purchased))
-                            },
-                            onDeleteRequest = { onIntent(ShoppingListIntent.DeleteRequested(item)) },
-                        )
+                    itemsIndexed(state.items, key = { _, item -> item.id }) { index, item ->
+                        DraggableItem(dragDropState = dragDropState, index = index) { isDragging ->
+                            ShoppingListRow(
+                                item = item,
+                                index = index,
+                                dragDropState = dragDropState,
+                                isDragging = isDragging,
+                                storeName = state.stores.firstOrNull { it.id == item.storeId }?.name,
+                                onItemClick = { onIntent(ShoppingListIntent.ItemClicked(item)) },
+                                onPurchasedChange = { purchased ->
+                                    onIntent(ShoppingListIntent.PurchasedChanged(item, purchased))
+                                },
+                                onDeleteRequest = { onIntent(ShoppingListIntent.DeleteRequested(item)) },
+                            )
+                        }
                     }
                 }
             }
@@ -217,6 +230,9 @@ private fun StoreFilterBar(
 @Composable
 private fun ShoppingListRow(
     item: ShoppingItem,
+    index: Int,
+    dragDropState: DragDropState,
+    isDragging: Boolean,
     storeName: String?,
     onItemClick: () -> Unit,
     onPurchasedChange: (Boolean) -> Unit,
@@ -268,8 +284,10 @@ private fun ShoppingListRow(
         ListItem(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (isDragging) Modifier.shadow(8.dp) else Modifier)
                 .testTag(ShoppingListTestTags.ITEM_ROW)
-                .clickable(onClick = onItemClick),
+                .clickable(onClick = onItemClick)
+                .dragAfterLongPress(dragDropState, index),
             leadingContent = {
                 Checkbox(
                     checked = item.isPurchased,
@@ -277,6 +295,18 @@ private fun ShoppingListRow(
                     modifier = Modifier
                         .testTag(ShoppingListTestTags.ITEM_PURCHASED)
                         .semantics { contentDescription = purchasedDescription },
+                )
+            },
+            trailingContent = {
+                val reorderDescription = stringResource(R.string.reorder_item)
+                Icon(
+                    imageVector = Icons.Filled.Menu,
+                    contentDescription = reorderDescription,
+                    modifier = Modifier
+                        .testTag(ShoppingListTestTags.ITEM_DRAG_HANDLE)
+                        .dragHandle(dragDropState, index)
+                        .padding(8.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             },
             headlineContent = {

@@ -26,5 +26,6 @@ sealed interface ShoppingListIntent {
     data object DeleteConfirmed : ShoppingListIntent
     data object DeleteDismissed : ShoppingListIntent
     data class StoreFilterSelected(val filter: StoreListFilter) : ShoppingListIntent
+    data class ItemMoved(val fromIndex: Int, val toIndex: Int) : ShoppingListIntent
     data object ManageStoresClicked : ShoppingListIntent
 }

@@ -41,6 +41,7 @@ class ShoppingList(
             name = trimmedName,
             quantity = trimmedQuantity,
             storeId = resolvedStoreId(storeId),
+            order = nextItemOrder(),
         )
         itemRepository.add(item)
         return item
@@ -79,6 +80,46 @@ class ShoppingList(
     fun togglePurchased(id: String): ShoppingItem? {
         val current = items.firstOrNull { it.id == id } ?: return null
         return setPurchased(id, !current.isPurchased)
+    }
+
+    fun moveItem(
+        fromIndex: Int,
+        toIndex: Int,
+        filter: StoreListFilter = StoreListFilter.All,
+    ): Boolean {
+        if (fromIndex == toIndex) {
+            return true
+        }
+        val visible = itemsMatching(filter)
+        if (fromIndex !in visible.indices || toIndex !in visible.indices) {
+            return false
+        }
+        val orderedVisibleIds = visible.map { it.id }.toMutableList()
+        val movedId = orderedVisibleIds.removeAt(fromIndex)
+        orderedVisibleIds.add(toIndex, movedId)
+        return reorderVisibleItems(orderedVisibleIds)
+    }
+
+    private fun reorderVisibleItems(orderedVisibleIds: List<String>): Boolean {
+        val visible = items.filter { it.id in orderedVisibleIds.toSet() }
+        if (orderedVisibleIds.size != visible.size) {
+            return false
+        }
+        val itemsById = visible.associateBy { it.id }
+        if (orderedVisibleIds.any { it !in itemsById }) {
+            return false
+        }
+        val slotOrders = visible.map { it.order }
+        val updatedOrders = orderedVisibleIds.mapIndexedNotNull { index, id ->
+            val item = itemsById.getValue(id)
+            val newOrder = slotOrders[index]
+            if (item.order == newOrder) null else id to newOrder
+        }.toMap()
+        return itemRepository.updateOrders(updatedOrders)
+    }
+
+    private fun nextItemOrder(): Int {
+        return (items.maxOfOrNull { it.order } ?: -1) + 1
     }
 
     fun addStore(name: String): Store? {

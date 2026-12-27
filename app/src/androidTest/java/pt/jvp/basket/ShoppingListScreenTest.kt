@@ -1,5 +1,6 @@
 package pt.jvp.basket
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -340,6 +341,27 @@ class ShoppingListScreenTest {
     }
 
     @Test
+    fun dragHandle_reordersItemsAndKeepsTheNewOrder() {
+        createItem(name = "Leite")
+        createItem(name = "Pão")
+        createItem(name = "Ovos")
+
+        dragItem(fromIndex = 0, toIndex = 2)
+
+        assertVisibleItemOrder("Pão", "Ovos", "Leite")
+    }
+
+    @Test
+    fun longPressDrag_reordersItemsAndKeepsTheNewOrder() {
+        createItem(name = "Leite")
+        createItem(name = "Pão")
+
+        longPressDragItem(fromIndex = 1, toIndex = 0)
+
+        assertVisibleItemOrder("Pão", "Leite")
+    }
+
+    @Test
     fun filterWithoutStore_showsOnlyWhenAnItemHasNoStore() {
         openStores()
         createStore(name = "Continente")
@@ -416,6 +438,57 @@ class ShoppingListScreenTest {
             .onAllNodesWithTag(ShoppingListTestTags.ITEM_ROW)[index]
             .performTouchInput { swipeLeft() }
         composeTestRule.waitForIdle()
+    }
+
+    private fun dragItem(fromIndex: Int, toIndex: Int) {
+        val distance = dragDistance(fromIndex, toIndex)
+        composeTestRule
+            .onAllNodesWithTag(
+                ShoppingListTestTags.ITEM_DRAG_HANDLE,
+                useUnmergedTree = true,
+            )[fromIndex]
+            .performTouchInput {
+                down(center)
+                moveBy(Offset(0f, distance))
+                up()
+            }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun longPressDragItem(fromIndex: Int, toIndex: Int) {
+        val distance = dragDistance(fromIndex, toIndex)
+        composeTestRule
+            .onAllNodesWithTag(ShoppingListTestTags.ITEM_ROW)[fromIndex]
+            .performTouchInput {
+                down(center)
+                advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+                val steps = 8
+                repeat(steps) {
+                    moveBy(Offset(0f, distance / steps))
+                }
+                up()
+            }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun dragDistance(fromIndex: Int, toIndex: Int): Float {
+        val rows = composeTestRule.onAllNodesWithTag(ShoppingListTestTags.ITEM_ROW)
+        val fromBounds = rows[fromIndex].fetchSemanticsNode().boundsInRoot
+        val toBounds = rows[toIndex].fetchSemanticsNode().boundsInRoot
+        return if (toIndex > fromIndex) {
+            toBounds.bottom - fromBounds.center.y + 8f
+        } else {
+            toBounds.top - fromBounds.center.y - 8f
+        }
+    }
+
+    private fun assertVisibleItemOrder(vararg names: String) {
+        names.forEachIndexed { index, name ->
+            composeTestRule
+                .onAllNodesWithTag(ShoppingListTestTags.ITEM_NAME, useUnmergedTree = true)[index]
+                .assertTextEquals(name)
+        }
+        composeTestRule.onAllNodesWithTag(ShoppingListTestTags.ITEM_ROW).assertCountEquals(names.size)
     }
 
     private fun swipeStoreRowLeft(index: Int = 0) {

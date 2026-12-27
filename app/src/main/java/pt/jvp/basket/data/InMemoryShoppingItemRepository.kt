@@ -13,7 +13,7 @@ class InMemoryShoppingItemRepository : ShoppingItemRepository {
     override val items: StateFlow<List<ShoppingItem>> = mutableItems.asStateFlow()
 
     override fun add(item: ShoppingItem) {
-        mutableItems.update { current -> current + item }
+        mutableItems.update { current -> (current + item).sortedBy { it.order } }
     }
 
     override fun update(item: ShoppingItem): Boolean {
@@ -22,7 +22,9 @@ class InMemoryShoppingItemRepository : ShoppingItemRepository {
         if (index < 0) {
             return false
         }
-        mutableItems.value = current.toMutableList().also { it[index] = item }
+        mutableItems.value = current.toMutableList()
+            .also { it[index] = item }
+            .sortedBy { it.order }
         return true
     }
 
@@ -42,6 +44,23 @@ class InMemoryShoppingItemRepository : ShoppingItemRepository {
                 if (item.storeId == storeId) item.copy(storeId = null) else item
             }
         }
+    }
+
+    override fun updateOrders(ordersById: Map<String, Int>): Boolean {
+        if (ordersById.isEmpty()) {
+            return true
+        }
+        val current = mutableItems.value
+        val currentIds = current.map { it.id }.toSet()
+        if (ordersById.keys.any { it !in currentIds }) {
+            return false
+        }
+        mutableItems.value = current
+            .map { item ->
+                ordersById[item.id]?.let { order -> item.copy(order = order) } ?: item
+            }
+            .sortedBy { it.order }
+        return true
     }
 
     fun clear() {
