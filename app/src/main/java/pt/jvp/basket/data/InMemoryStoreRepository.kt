@@ -36,7 +36,7 @@ class InMemoryStoreRepository : StoreRepository {
         return true
     }
 
-    fun clear() {
+    override fun clear() {
         mutableStores.value = emptyList()
     }
 }

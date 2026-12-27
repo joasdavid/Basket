@@ -63,7 +63,7 @@ class InMemoryShoppingItemRepository : ShoppingItemRepository {
         return true
     }
 
-    fun clear() {
+    override fun clear() {
         mutableItems.value = emptyList()
     }
 }
