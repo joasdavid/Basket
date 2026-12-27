@@ -29,6 +29,7 @@ class ShoppingListTest {
         shoppingList.addItem("Pão")
 
         assertEquals(listOf("Leite", "Pão"), shoppingList.items.map { it.name })
+        assertEquals(listOf(0, 1), shoppingList.items.map { it.order })
     }
 
     @Test
@@ -266,6 +267,77 @@ class ShoppingListTest {
             shoppingList.itemsMatching(StoreListFilter.WithoutStore).map { it.name },
         )
         assertTrue(shoppingList.hasItemsWithoutStore())
+    }
+
+    @Test
+    fun moveItem_reordersTheFullListAndKeepsTheNewOrder() {
+        shoppingList.addItem("Leite")
+        shoppingList.addItem("Pão")
+        shoppingList.addItem("Ovos")
+
+        val moved = shoppingList.moveItem(fromIndex = 0, toIndex = 2)
+
+        assertTrue(moved)
+        assertEquals(listOf("Pão", "Ovos", "Leite"), shoppingList.items.map { it.name })
+        assertEquals(listOf(0, 1, 2), shoppingList.items.map { it.order })
+    }
+
+    @Test
+    fun moveItem_canMoveAnItemTowardsTheStart() {
+        shoppingList.addItem("Leite")
+        shoppingList.addItem("Pão")
+        shoppingList.addItem("Ovos")
+
+        val moved = shoppingList.moveItem(fromIndex = 2, toIndex = 0)
+
+        assertTrue(moved)
+        assertEquals(listOf("Ovos", "Leite", "Pão"), shoppingList.items.map { it.name })
+    }
+
+    @Test
+    fun moveItem_keepsHiddenItemsInPlaceWhenAFilterIsActive() {
+        val continente = shoppingList.addStore("Continente")!!
+        val mercadona = shoppingList.addStore("Mercadona")!!
+        shoppingList.addItem("Leite", storeId = continente.id)
+        shoppingList.addItem("Pão", storeId = mercadona.id)
+        shoppingList.addItem("Ovos", storeId = continente.id)
+        shoppingList.addItem("Azeite")
+
+        val moved = shoppingList.moveItem(
+            fromIndex = 0,
+            toIndex = 1,
+            filter = StoreListFilter.ByStore(continente.id),
+        )
+
+        assertTrue(moved)
+        assertEquals(listOf("Ovos", "Pão", "Leite", "Azeite"), shoppingList.items.map { it.name })
+        assertEquals(listOf(0, 1, 2, 3), shoppingList.items.map { it.order })
+        assertEquals(0, shoppingList.items.first { it.name == "Ovos" }.order)
+        assertEquals(1, shoppingList.items.first { it.name == "Pão" }.order)
+        assertEquals(2, shoppingList.items.first { it.name == "Leite" }.order)
+        assertEquals(
+            listOf("Ovos", "Leite"),
+            shoppingList.itemsMatching(StoreListFilter.ByStore(continente.id)).map { it.name },
+        )
+    }
+
+    @Test
+    fun moveItem_rejectsIndexesOutsideTheVisibleList() {
+        shoppingList.addItem("Leite")
+        shoppingList.addItem("Pão")
+
+        assertFalse(shoppingList.moveItem(fromIndex = 0, toIndex = 4))
+        assertFalse(shoppingList.moveItem(fromIndex = -1, toIndex = 0))
+        assertEquals(listOf("Leite", "Pão"), shoppingList.items.map { it.name })
+    }
+
+    @Test
+    fun moveItem_leavesTheListUnchangedWhenTheItemStaysInPlace() {
+        shoppingList.addItem("Leite")
+        shoppingList.addItem("Pão")
+
+        assertTrue(shoppingList.moveItem(fromIndex = 1, toIndex = 1))
+        assertEquals(listOf("Leite", "Pão"), shoppingList.items.map { it.name })
     }
 
     @Test

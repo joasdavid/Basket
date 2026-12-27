@@ -8,6 +8,7 @@ object ShoppingListTestTags {
     const val ITEM_QUANTITY = "item_quantity"
     const val ITEM_STORE = "item_store"
     const val ITEM_PURCHASED = "item_purchased"
+    const val ITEM_DRAG_HANDLE = "item_drag_handle"
     const val CREATE_NAME = "create_item_name"
     const val CREATE_QUANTITY = "create_item_quantity"
     const val CREATE_STORE = "create_item_store"

@@ -75,6 +75,33 @@ class ShoppingListViewModelTest {
     }
 
     @Test
+    fun itemMoved_reordersTheVisibleListAndKeepsTheNewOrder() {
+        shoppingList.addItem("Leite")
+        shoppingList.addItem("Pão")
+        shoppingList.addItem("Ovos")
+
+        viewModel.onIntent(ShoppingListIntent.ItemMoved(fromIndex = 0, toIndex = 2))
+
+        assertEquals(listOf("Pão", "Ovos", "Leite"), viewModel.uiState.value.items.map { it.name })
+        assertEquals(listOf("Pão", "Ovos", "Leite"), shoppingList.items.map { it.name })
+    }
+
+    @Test
+    fun itemMoved_reordersOnlyTheFilteredItems() {
+        val continente = shoppingList.addStore("Continente")!!
+        val mercadona = shoppingList.addStore("Mercadona")!!
+        shoppingList.addItem("Leite", storeId = continente.id)
+        shoppingList.addItem("Pão", storeId = mercadona.id)
+        shoppingList.addItem("Ovos", storeId = continente.id)
+        viewModel.onIntent(ShoppingListIntent.StoreFilterSelected(StoreListFilter.ByStore(continente.id)))
+
+        viewModel.onIntent(ShoppingListIntent.ItemMoved(fromIndex = 0, toIndex = 1))
+
+        assertEquals(listOf("Ovos", "Leite"), viewModel.uiState.value.items.map { it.name })
+        assertEquals(listOf("Ovos", "Pão", "Leite"), shoppingList.items.map { it.name })
+    }
+
+    @Test
     fun deletingTheSelectedStore_resetsTheFilterToAll() {
         val continente = shoppingList.addStore("Continente")!!
         shoppingList.addItem("Leite", storeId = continente.id)

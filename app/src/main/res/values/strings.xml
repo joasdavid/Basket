@@ -19,6 +19,7 @@
     <string name="mark_item_purchased">Marcar como comprado</string>
     <string name="mark_item_not_purchased">Marcar como não comprado</string>
     <string name="delete_item">Eliminar item</string>
+    <string name="reorder_item">Reordenar item</string>
     <string name="stores_title">Lojas</string>
     <string name="manage_stores">Lojas</string>
     <string name="empty_stores">Ainda não há lojas</string>
