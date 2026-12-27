@@ -2,18 +2,23 @@ package pt.jvp.basket
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -42,6 +47,10 @@ import pt.jvp.basket.ui.theme.BasketTheme
 fun ShoppingListScreen(
     items: List<ShoppingItem>,
     stores: List<Store>,
+    storeFilter: StoreListFilter,
+    hasItemsWithoutStore: Boolean,
+    isUnfilteredListEmpty: Boolean,
+    onStoreFilterSelected: (StoreListFilter) -> Unit,
     onAddItemClick: () -> Unit,
     onItemClick: (ShoppingItem) -> Unit,
     onPurchasedChange: (ShoppingItem, Boolean) -> Unit,
@@ -76,34 +85,98 @@ fun ShoppingListScreen(
             }
         },
     ) { innerPadding ->
-        if (items.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.empty_shopping_list),
-                    modifier = Modifier.testTag(ShoppingListTestTags.EMPTY_STATE),
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
+            if (stores.isNotEmpty()) {
+                StoreFilterBar(
+                    stores = stores,
+                    storeFilter = storeFilter,
+                    hasItemsWithoutStore = hasItemsWithoutStore,
+                    onStoreFilterSelected = onStoreFilterSelected,
                 )
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                items(items, key = { it.id }) { item ->
-                    ShoppingListRow(
-                        item = item,
-                        storeName = stores.firstOrNull { it.id == item.storeId }?.name,
-                        onItemClick = { onItemClick(item) },
-                        onPurchasedChange = { purchased -> onPurchasedChange(item, purchased) },
-                        onDeleteRequest = { onDeleteRequest(item) },
+            if (items.isEmpty()) {
+                val emptyMessage = when {
+                    isUnfilteredListEmpty -> stringResource(R.string.empty_shopping_list)
+                    storeFilter is StoreListFilter.WithoutStore -> {
+                        stringResource(R.string.empty_filtered_without_store)
+                    }
+                    else -> stringResource(R.string.empty_filtered_shopping_list)
+                }
+                val emptyTag = if (isUnfilteredListEmpty) {
+                    ShoppingListTestTags.EMPTY_STATE
+                } else {
+                    ShoppingListTestTags.EMPTY_FILTERED_STATE
+                }
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = emptyMessage,
+                        modifier = Modifier.testTag(emptyTag),
                     )
                 }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(items, key = { it.id }) { item ->
+                        ShoppingListRow(
+                            item = item,
+                            storeName = stores.firstOrNull { it.id == item.storeId }?.name,
+                            onItemClick = { onItemClick(item) },
+                            onPurchasedChange = { purchased -> onPurchasedChange(item, purchased) },
+                            onDeleteRequest = { onDeleteRequest(item) },
+                        )
+                    }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun StoreFilterBar(
+    stores: List<Store>,
+    storeFilter: StoreListFilter,
+    hasItemsWithoutStore: Boolean,
+    onStoreFilterSelected: (StoreListFilter) -> Unit,
+) {
+    val filterDescription = stringResource(R.string.filter_by_store)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .testTag(ShoppingListTestTags.STORE_FILTER)
+            .semantics { contentDescription = filterDescription },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilterChip(
+            selected = storeFilter is StoreListFilter.All,
+            onClick = { onStoreFilterSelected(StoreListFilter.All) },
+            label = { Text(text = stringResource(R.string.filter_all_stores)) },
+            modifier = Modifier.testTag(ShoppingListTestTags.STORE_FILTER_ALL),
+        )
+        stores.forEach { store ->
+            FilterChip(
+                selected = storeFilter == StoreListFilter.ByStore(store.id),
+                onClick = { onStoreFilterSelected(StoreListFilter.ByStore(store.id)) },
+                label = { Text(text = store.name) },
+                modifier = Modifier.testTag(ShoppingListTestTags.storeFilter(store.id)),
+            )
+        }
+        if (hasItemsWithoutStore) {
+            FilterChip(
+                selected = storeFilter is StoreListFilter.WithoutStore,
+                onClick = { onStoreFilterSelected(StoreListFilter.WithoutStore) },
+                label = { Text(text = stringResource(R.string.no_store)) },
+                modifier = Modifier.testTag(ShoppingListTestTags.STORE_FILTER_NONE),
+            )
         }
     }
 }
@@ -215,6 +288,10 @@ fun ShoppingListScreenPreview() {
         ShoppingListScreen(
             items = emptyList(),
             stores = emptyList(),
+            storeFilter = StoreListFilter.All,
+            hasItemsWithoutStore = false,
+            isUnfilteredListEmpty = true,
+            onStoreFilterSelected = {},
             onAddItemClick = {},
             onItemClick = {},
             onPurchasedChange = { _, _ -> },
