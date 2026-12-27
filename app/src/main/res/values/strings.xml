@@ -4,8 +4,16 @@
     <string name="empty_shopping_list">A lista está vazia</string>
     <string name="add_item">Adicionar item</string>
     <string name="create_item_title">Novo item</string>
+    <string name="edit_item_title">Editar item</string>
     <string name="item_name_label">Nome</string>
     <string name="item_quantity_label">Quantidade</string>
     <string name="action_add">Adicionar</string>
+    <string name="action_save">Guardar</string>
     <string name="action_cancel">Cancelar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="delete_item_title">Eliminar item</string>
+    <string name="delete_item_message">Tem a certeza de que pretende eliminar este item?</string>
+    <string name="mark_item_purchased">Marcar como comprado</string>
+    <string name="mark_item_not_purchased">Marcar como não comprado</string>
+    <string name="delete_item">Eliminar item</string>
 </resources>
