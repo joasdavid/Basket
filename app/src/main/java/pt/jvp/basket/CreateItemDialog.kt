@@ -19,11 +19,13 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun CreateItemDialog(
-    onConfirm: (name: String, quantity: String) -> Unit,
+    stores: List<Store>,
+    onConfirm: (name: String, quantity: String, storeId: String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
     var quantity by remember { mutableStateOf("") }
+    var storeId by remember { mutableStateOf<String?>(null) }
     val canConfirm = name.trim().isNotEmpty()
 
     AlertDialog(
@@ -52,11 +54,17 @@ fun CreateItemDialog(
                     label = { Text(text = stringResource(R.string.item_quantity_label)) },
                     singleLine = true,
                 )
+                StorePicker(
+                    stores = stores,
+                    selectedStoreId = storeId,
+                    onStoreSelected = { storeId = it },
+                    testTag = ShoppingListTestTags.CREATE_STORE,
+                )
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(name, quantity) },
+                onClick = { onConfirm(name, quantity, storeId) },
                 enabled = canConfirm,
                 modifier = Modifier.testTag(ShoppingListTestTags.CREATE_CONFIRM),
             ) {

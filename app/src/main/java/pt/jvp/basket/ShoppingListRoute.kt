@@ -1,5 +1,6 @@
 package pt.jvp.basket
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,31 +14,55 @@ fun ShoppingListRoute(
 ) {
     val listState = remember { ShoppingListState() }
     var items by remember { mutableStateOf(listState.items) }
+    var stores by remember { mutableStateOf(listState.stores) }
+    var showingStores by remember { mutableStateOf(false) }
     var isCreateDialogVisible by remember { mutableStateOf(false) }
     var itemBeingEdited by remember { mutableStateOf<ShoppingItem?>(null) }
     var itemPendingDeletion by remember { mutableStateOf<ShoppingItem?>(null) }
+    var isCreateStoreDialogVisible by remember { mutableStateOf(false) }
+    var storeBeingEdited by remember { mutableStateOf<Store?>(null) }
+    var storePendingDeletion by remember { mutableStateOf<Store?>(null) }
 
-    fun refreshItems() {
+    fun refresh() {
         items = listState.items
+        stores = listState.stores
     }
 
-    ShoppingListScreen(
-        items = items,
-        onAddItemClick = { isCreateDialogVisible = true },
-        onItemClick = { itemBeingEdited = it },
-        onPurchasedChange = { item, purchased ->
-            listState.setPurchased(item.id, purchased)
-            refreshItems()
-        },
-        onDeleteRequest = { itemPendingDeletion = it },
-        modifier = modifier,
-    )
+    BackHandler(enabled = showingStores) {
+        showingStores = false
+    }
+
+    if (showingStores) {
+        StoresScreen(
+            stores = stores,
+            onBack = { showingStores = false },
+            onAddStoreClick = { isCreateStoreDialogVisible = true },
+            onStoreClick = { storeBeingEdited = it },
+            onDeleteRequest = { storePendingDeletion = it },
+            modifier = modifier,
+        )
+    } else {
+        ShoppingListScreen(
+            items = items,
+            stores = stores,
+            onAddItemClick = { isCreateDialogVisible = true },
+            onItemClick = { itemBeingEdited = it },
+            onPurchasedChange = { item, purchased ->
+                listState.setPurchased(item.id, purchased)
+                refresh()
+            },
+            onDeleteRequest = { itemPendingDeletion = it },
+            onManageStoresClick = { showingStores = true },
+            modifier = modifier,
+        )
+    }
 
     if (isCreateDialogVisible) {
         CreateItemDialog(
-            onConfirm = { name, quantity ->
-                listState.addItem(name, quantity)
-                refreshItems()
+            stores = stores,
+            onConfirm = { name, quantity, storeId ->
+                listState.addItem(name, quantity, storeId)
+                refresh()
                 isCreateDialogVisible = false
             },
             onDismiss = { isCreateDialogVisible = false },
@@ -47,9 +72,10 @@ fun ShoppingListRoute(
     itemBeingEdited?.let { item ->
         EditItemDialog(
             item = item,
-            onConfirm = { name, quantity ->
-                listState.updateItem(item.id, name, quantity)
-                refreshItems()
+            stores = stores,
+            onConfirm = { name, quantity, storeId ->
+                listState.updateItem(item.id, name, quantity, storeId)
+                refresh()
                 itemBeingEdited = null
             },
             onDismiss = { itemBeingEdited = null },
@@ -60,10 +86,46 @@ fun ShoppingListRoute(
         DeleteItemDialog(
             onConfirm = {
                 listState.removeItem(item.id)
-                refreshItems()
+                refresh()
                 itemPendingDeletion = null
             },
             onDismiss = { itemPendingDeletion = null },
+        )
+    }
+
+    if (isCreateStoreDialogVisible) {
+        CreateStoreDialog(
+            isNameTaken = { name -> listState.storeNameTaken(name) },
+            onConfirm = { name ->
+                listState.addStore(name)
+                refresh()
+                isCreateStoreDialogVisible = false
+            },
+            onDismiss = { isCreateStoreDialogVisible = false },
+        )
+    }
+
+    storeBeingEdited?.let { store ->
+        EditStoreDialog(
+            store = store,
+            isNameTaken = { name -> listState.storeNameTaken(name, exceptId = store.id) },
+            onConfirm = { name ->
+                listState.updateStore(store.id, name)
+                refresh()
+                storeBeingEdited = null
+            },
+            onDismiss = { storeBeingEdited = null },
+        )
+    }
+
+    storePendingDeletion?.let { store ->
+        DeleteStoreDialog(
+            onConfirm = {
+                listState.removeStore(store.id)
+                refresh()
+                storePendingDeletion = null
+            },
+            onDismiss = { storePendingDeletion = null },
         )
     }
 }

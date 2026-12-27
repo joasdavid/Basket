@@ -3,6 +3,7 @@ package pt.jvp.basket
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -39,17 +41,27 @@ import pt.jvp.basket.ui.theme.BasketTheme
 @Composable
 fun ShoppingListScreen(
     items: List<ShoppingItem>,
+    stores: List<Store>,
     onAddItemClick: () -> Unit,
     onItemClick: (ShoppingItem) -> Unit,
     onPurchasedChange: (ShoppingItem, Boolean) -> Unit,
     onDeleteRequest: (ShoppingItem) -> Unit,
+    onManageStoresClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(text = stringResource(R.string.shopping_list_title)) }
+                title = { Text(text = stringResource(R.string.shopping_list_title)) },
+                actions = {
+                    TextButton(
+                        onClick = onManageStoresClick,
+                        modifier = Modifier.testTag(ShoppingListTestTags.MANAGE_STORES),
+                    ) {
+                        Text(text = stringResource(R.string.manage_stores))
+                    }
+                },
             )
         },
         floatingActionButton = {
@@ -85,6 +97,7 @@ fun ShoppingListScreen(
                 items(items, key = { it.id }) { item ->
                     ShoppingListRow(
                         item = item,
+                        storeName = stores.firstOrNull { it.id == item.storeId }?.name,
                         onItemClick = { onItemClick(item) },
                         onPurchasedChange = { purchased -> onPurchasedChange(item, purchased) },
                         onDeleteRequest = { onDeleteRequest(item) },
@@ -100,6 +113,7 @@ fun ShoppingListScreen(
 @Composable
 private fun ShoppingListRow(
     item: ShoppingItem,
+    storeName: String?,
     onItemClick: () -> Unit,
     onPurchasedChange: (Boolean) -> Unit,
     onDeleteRequest: () -> Unit,
@@ -126,6 +140,7 @@ private fun ShoppingListRow(
     } else {
         TextDecoration.None
     }
+    val hasSupportingContent = item.quantity != null || storeName != null
 
     SwipeToDismissBox(
         state = dismissState,
@@ -167,14 +182,27 @@ private fun ShoppingListRow(
                     modifier = Modifier.testTag(ShoppingListTestTags.ITEM_NAME),
                 )
             },
-            supportingContent = item.quantity?.let { quantity ->
+            supportingContent = if (hasSupportingContent) {
                 {
-                    Text(
-                        text = quantity,
-                        textDecoration = textDecoration,
-                        modifier = Modifier.testTag(ShoppingListTestTags.ITEM_QUANTITY),
-                    )
+                    Column {
+                        item.quantity?.let { quantity ->
+                            Text(
+                                text = quantity,
+                                textDecoration = textDecoration,
+                                modifier = Modifier.testTag(ShoppingListTestTags.ITEM_QUANTITY),
+                            )
+                        }
+                        storeName?.let { name ->
+                            Text(
+                                text = name,
+                                textDecoration = textDecoration,
+                                modifier = Modifier.testTag(ShoppingListTestTags.ITEM_STORE),
+                            )
+                        }
+                    }
                 }
+            } else {
+                null
             },
         )
     }
@@ -186,10 +214,12 @@ fun ShoppingListScreenPreview() {
     BasketTheme {
         ShoppingListScreen(
             items = emptyList(),
+            stores = emptyList(),
             onAddItemClick = {},
             onItemClick = {},
             onPurchasedChange = { _, _ -> },
             onDeleteRequest = {},
+            onManageStoresClick = {},
         )
     }
 }

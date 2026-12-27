@@ -4,11 +4,15 @@ import java.util.UUID
 
 class ShoppingListState {
     private val mutableItems = mutableListOf<ShoppingItem>()
+    private val mutableStores = mutableListOf<Store>()
 
     val items: List<ShoppingItem>
         get() = mutableItems.toList()
 
-    fun addItem(name: String, quantity: String? = null): ShoppingItem? {
+    val stores: List<Store>
+        get() = mutableStores.toList()
+
+    fun addItem(name: String, quantity: String? = null, storeId: String? = null): ShoppingItem? {
         val trimmedName = name.trim()
         if (trimmedName.isEmpty()) {
             return null
@@ -18,12 +22,18 @@ class ShoppingListState {
             id = UUID.randomUUID().toString(),
             name = trimmedName,
             quantity = trimmedQuantity,
+            storeId = resolvedStoreId(storeId),
         )
         mutableItems.add(item)
         return item
     }
 
-    fun updateItem(id: String, name: String, quantity: String? = null): ShoppingItem? {
+    fun updateItem(
+        id: String,
+        name: String,
+        quantity: String? = null,
+        storeId: String? = null,
+    ): ShoppingItem? {
         val trimmedName = name.trim()
         if (trimmedName.isEmpty()) {
             return null
@@ -36,6 +46,7 @@ class ShoppingListState {
         val updated = mutableItems[index].copy(
             name = trimmedName,
             quantity = trimmedQuantity,
+            storeId = resolvedStoreId(storeId),
         )
         mutableItems[index] = updated
         return updated
@@ -58,5 +69,59 @@ class ShoppingListState {
     fun togglePurchased(id: String): ShoppingItem? {
         val current = mutableItems.firstOrNull { it.id == id } ?: return null
         return setPurchased(id, !current.isPurchased)
+    }
+
+    fun addStore(name: String): Store? {
+        val trimmedName = name.trim()
+        if (trimmedName.isEmpty() || storeNameTaken(trimmedName)) {
+            return null
+        }
+        val store = Store(
+            id = UUID.randomUUID().toString(),
+            name = trimmedName,
+        )
+        mutableStores.add(store)
+        return store
+    }
+
+    fun updateStore(id: String, name: String): Store? {
+        val trimmedName = name.trim()
+        if (trimmedName.isEmpty() || storeNameTaken(trimmedName, exceptId = id)) {
+            return null
+        }
+        val index = mutableStores.indexOfFirst { it.id == id }
+        if (index < 0) {
+            return null
+        }
+        val updated = mutableStores[index].copy(name = trimmedName)
+        mutableStores[index] = updated
+        return updated
+    }
+
+    fun removeStore(id: String): Boolean {
+        val removed = mutableStores.removeAll { it.id == id }
+        if (removed) {
+            mutableItems.replaceAll { item ->
+                if (item.storeId == id) item.copy(storeId = null) else item
+            }
+        }
+        return removed
+    }
+
+    fun storeNameTaken(name: String, exceptId: String? = null): Boolean {
+        val trimmedName = name.trim()
+        if (trimmedName.isEmpty()) {
+            return false
+        }
+        return mutableStores.any { store ->
+            store.id != exceptId && store.name.equals(trimmedName, ignoreCase = true)
+        }
+    }
+
+    private fun resolvedStoreId(storeId: String?): String? {
+        if (storeId == null) {
+            return null
+        }
+        return storeId.takeIf { id -> mutableStores.any { it.id == id } }
     }
 }
