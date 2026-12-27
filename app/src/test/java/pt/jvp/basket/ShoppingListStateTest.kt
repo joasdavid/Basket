@@ -125,4 +125,100 @@ class ShoppingListStateTest {
         assertFalse(unpurchased!!.isPurchased)
         assertFalse(state.items.single().isPurchased)
     }
+
+    @Test
+    fun addStore_appendsUniqueTrimmedNames() {
+        val state = ShoppingListState()
+
+        val continente = state.addStore("  Continente  ")
+        val mercadona = state.addStore("Mercadona")
+
+        assertNotNull(continente)
+        assertNotNull(mercadona)
+        assertEquals("Continente", continente!!.name)
+        assertEquals(listOf("Continente", "Mercadona"), state.stores.map { it.name })
+        assertNotEquals(continente.id, mercadona!!.id)
+    }
+
+    @Test
+    fun addStore_rejectsBlankAndDuplicateNames() {
+        val state = ShoppingListState()
+        state.addStore("Continente")
+
+        assertNull(state.addStore("   "))
+        assertNull(state.addStore("Continente"))
+        assertNull(state.addStore("continente"))
+        assertEquals(1, state.stores.size)
+    }
+
+    @Test
+    fun updateStore_renamesWhenTheNewNameIsFree() {
+        val state = ShoppingListState()
+        val store = state.addStore("Continente")!!
+
+        val updated = state.updateStore(store.id, "  Pingo Doce  ")
+
+        assertNotNull(updated)
+        assertEquals(store.id, updated!!.id)
+        assertEquals("Pingo Doce", updated.name)
+        assertEquals("Pingo Doce", state.stores.single().name)
+    }
+
+    @Test
+    fun updateStore_rejectsBlankAndDuplicateNames() {
+        val state = ShoppingListState()
+        val continente = state.addStore("Continente")!!
+        state.addStore("Mercadona")
+
+        assertNull(state.updateStore(continente.id, "   "))
+        assertNull(state.updateStore(continente.id, "Mercadona"))
+        assertNull(state.updateStore(continente.id, "mercadona"))
+        assertEquals("Continente", state.stores.first().name)
+    }
+
+    @Test
+    fun addItem_keepsStoreWhenItExists() {
+        val state = ShoppingListState()
+        val store = state.addStore("Continente")!!
+
+        val withStore = state.addItem("Leite", storeId = store.id)
+        val withoutStore = state.addItem("Pão")
+        val unknownStore = state.addItem("Ovos", storeId = "missing")
+
+        assertEquals(store.id, withStore!!.storeId)
+        assertNull(withoutStore!!.storeId)
+        assertNull(unknownStore!!.storeId)
+    }
+
+    @Test
+    fun updateItem_canAssignAndClearTheStore() {
+        val state = ShoppingListState()
+        val store = state.addStore("Continente")!!
+        val item = state.addItem("Leite")!!
+
+        val assigned = state.updateItem(item.id, "Leite", storeId = store.id)
+        assertEquals(store.id, assigned!!.storeId)
+
+        val cleared = state.updateItem(item.id, "Leite", storeId = null)
+        assertNull(cleared!!.storeId)
+    }
+
+    @Test
+    fun removeStore_keepsItemsAndClearsTheirStore() {
+        val state = ShoppingListState()
+        val continente = state.addStore("Continente")!!
+        val mercadona = state.addStore("Mercadona")!!
+        state.addItem("Leite", storeId = continente.id)
+        state.addItem("Pão", storeId = mercadona.id)
+        state.addItem("Ovos")
+
+        val removed = state.removeStore(continente.id)
+
+        assertTrue(removed)
+        assertEquals(listOf("Mercadona"), state.stores.map { it.name })
+        assertEquals(listOf("Leite", "Pão", "Ovos"), state.items.map { it.name })
+        assertNull(state.items[0].storeId)
+        assertEquals(mercadona.id, state.items[1].storeId)
+        assertNull(state.items[2].storeId)
+    }
 }

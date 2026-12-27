@@ -177,13 +177,113 @@ class ShoppingListScreenTest {
         composeTestRule.onAllNodesWithTag(ShoppingListTestTags.ITEM_ROW).assertCountEquals(0)
     }
 
-    private fun createItem(name: String, quantity: String? = null) {
+    @Test
+    fun createStore_showsItOnTheStoresScreen() {
+        openStores()
+        createStore(name = "Continente")
+
+        composeTestRule.onNodeWithText("Continente").assertIsDisplayed()
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.EMPTY_STORES).assertDoesNotExist()
+    }
+
+    @Test
+    fun createStore_duplicateNameDoesNotCreateAnotherStore() {
+        openStores()
+        createStore(name = "Continente")
+
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.ADD_STORE).performClick()
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.CREATE_STORE_NAME).performTextInput("continente")
+        composeTestRule
+            .onNodeWithTag(ShoppingListTestTags.CREATE_STORE_ERROR, useUnmergedTree = true)
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("Já existe uma loja com este nome").assertIsDisplayed()
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.CREATE_STORE_CONFIRM).assertIsNotEnabled()
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.CREATE_STORE_CANCEL).performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onAllNodesWithTag(ShoppingListTestTags.STORE_ROW).assertCountEquals(1)
+        composeTestRule.onNodeWithText("Continente").assertIsDisplayed()
+    }
+
+    @Test
+    fun tapStore_editsTheName() {
+        openStores()
+        createStore(name = "Continente")
+
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.STORE_ROW).performClick()
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.EDIT_STORE_NAME).performTextReplacement("Mercadona")
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.EDIT_STORE_CONFIRM).performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Mercadona").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Continente").assertDoesNotExist()
+    }
+
+    @Test
+    fun createItem_canAssignAStore() {
+        openStores()
+        createStore(name = "Continente")
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.STORES_BACK).performClick()
+        composeTestRule.waitForIdle()
+
+        createItem(name = "Leite", storeName = "Continente")
+
+        composeTestRule.onNodeWithText("Leite").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Continente").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithTag(ShoppingListTestTags.ITEM_STORE, useUnmergedTree = true)
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun deletingStore_keepsItemsWithoutAStore() {
+        openStores()
+        createStore(name = "Continente")
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.STORES_BACK).performClick()
+        composeTestRule.waitForIdle()
+        createItem(name = "Leite", storeName = "Continente")
+        composeTestRule.onNodeWithText("Continente").assertIsDisplayed()
+
+        openStores()
+        swipeStoreRowLeft()
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.DELETE_STORE_CONFIRM).performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.EMPTY_STORES).assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.STORES_BACK).performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Leite").assertIsDisplayed()
+        composeTestRule.onAllNodesWithTag(ShoppingListTestTags.ITEM_ROW).assertCountEquals(1)
+        composeTestRule
+            .onNodeWithTag(ShoppingListTestTags.ITEM_STORE, useUnmergedTree = true)
+            .assertDoesNotExist()
+        composeTestRule.onNodeWithText("Continente").assertDoesNotExist()
+    }
+
+    private fun createItem(name: String, quantity: String? = null, storeName: String? = null) {
         composeTestRule.onNodeWithTag(ShoppingListTestTags.ADD_ITEM).performClick()
         composeTestRule.onNodeWithTag(ShoppingListTestTags.CREATE_NAME).performTextInput(name)
         if (quantity != null) {
             composeTestRule.onNodeWithTag(ShoppingListTestTags.CREATE_QUANTITY).performTextInput(quantity)
         }
+        if (storeName != null) {
+            composeTestRule.onNodeWithTag(ShoppingListTestTags.CREATE_STORE).performClick()
+            composeTestRule.onNodeWithText(storeName).performClick()
+        }
         composeTestRule.onNodeWithTag(ShoppingListTestTags.CREATE_CONFIRM).performClick()
+        composeTestRule.waitForIdle()
+    }
+
+    private fun openStores() {
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.MANAGE_STORES).performClick()
+        composeTestRule.waitForIdle()
+    }
+
+    private fun createStore(name: String) {
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.ADD_STORE).performClick()
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.CREATE_STORE_NAME).performTextInput(name)
+        composeTestRule.onNodeWithTag(ShoppingListTestTags.CREATE_STORE_CONFIRM).performClick()
         composeTestRule.waitForIdle()
     }
 
@@ -193,6 +293,13 @@ class ShoppingListScreenTest {
     private fun swipeItemRowLeft(index: Int = 0) {
         composeTestRule
             .onAllNodesWithTag(ShoppingListTestTags.ITEM_ROW)[index]
+            .performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun swipeStoreRowLeft(index: Int = 0) {
+        composeTestRule
+            .onAllNodesWithTag(ShoppingListTestTags.STORE_ROW)[index]
             .performTouchInput { swipeLeft() }
         composeTestRule.waitForIdle()
     }

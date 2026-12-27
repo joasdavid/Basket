@@ -7,13 +7,27 @@
     <string name="edit_item_title">Editar item</string>
     <string name="item_name_label">Nome</string>
     <string name="item_quantity_label">Quantidade</string>
+    <string name="item_store_label">Loja</string>
+    <string name="no_store">Sem loja</string>
     <string name="action_add">Adicionar</string>
     <string name="action_save">Guardar</string>
     <string name="action_cancel">Cancelar</string>
     <string name="action_delete">Eliminar</string>
+    <string name="action_back">Voltar</string>
     <string name="delete_item_title">Eliminar item</string>
     <string name="delete_item_message">Tem a certeza de que pretende eliminar este item?</string>
     <string name="mark_item_purchased">Marcar como comprado</string>
     <string name="mark_item_not_purchased">Marcar como não comprado</string>
     <string name="delete_item">Eliminar item</string>
+    <string name="stores_title">Lojas</string>
+    <string name="manage_stores">Lojas</string>
+    <string name="empty_stores">Ainda não há lojas</string>
+    <string name="add_store">Adicionar loja</string>
+    <string name="create_store_title">Nova loja</string>
+    <string name="edit_store_title">Editar loja</string>
+    <string name="store_name_label">Nome</string>
+    <string name="store_name_taken">Já existe uma loja com este nome</string>
+    <string name="delete_store_title">Eliminar loja</string>
+    <string name="delete_store_message">Tem a certeza de que pretende eliminar esta loja? Os itens ficam na lista, sem loja.</string>
+    <string name="delete_store">Eliminar loja</string>
 </resources>

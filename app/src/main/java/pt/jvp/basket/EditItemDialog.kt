@@ -20,11 +20,13 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun EditItemDialog(
     item: ShoppingItem,
-    onConfirm: (name: String, quantity: String) -> Unit,
+    stores: List<Store>,
+    onConfirm: (name: String, quantity: String, storeId: String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var name by remember(item.id) { mutableStateOf(item.name) }
     var quantity by remember(item.id) { mutableStateOf(item.quantity.orEmpty()) }
+    var storeId by remember(item.id) { mutableStateOf(item.storeId) }
     val canConfirm = name.trim().isNotEmpty()
 
     AlertDialog(
@@ -53,11 +55,17 @@ fun EditItemDialog(
                     label = { Text(text = stringResource(R.string.item_quantity_label)) },
                     singleLine = true,
                 )
+                StorePicker(
+                    stores = stores,
+                    selectedStoreId = storeId,
+                    onStoreSelected = { storeId = it },
+                    testTag = ShoppingListTestTags.EDIT_STORE,
+                )
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(name, quantity) },
+                onClick = { onConfirm(name, quantity, storeId) },
                 enabled = canConfirm,
                 modifier = Modifier.testTag(ShoppingListTestTags.EDIT_CONFIRM),
             ) {
