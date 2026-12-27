@@ -14,10 +14,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             BasketTheme {
-                ShoppingListScreen(
-                    items = sampleShoppingItems,
-                    modifier = Modifier.fillMaxSize()
-                )
+                ShoppingListRoute(modifier = Modifier.fillMaxSize())
             }
         }
     }

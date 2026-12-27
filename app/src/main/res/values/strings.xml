@@ -1,7 +1,11 @@
 <resources>
     <string name="app_name">Basket</string>
     <string name="shopping_list_title">Lista de compras</string>
-    <string name="sample_item_milk">Leite</string>
-    <string name="sample_item_bread">Pão</string>
-    <string name="sample_item_eggs">Ovos</string>
+    <string name="empty_shopping_list">A lista está vazia</string>
+    <string name="add_item">Adicionar item</string>
+    <string name="create_item_title">Novo item</string>
+    <string name="item_name_label">Nome</string>
+    <string name="item_quantity_label">Quantidade</string>
+    <string name="action_add">Adicionar</string>
+    <string name="action_cancel">Cancelar</string>
 </resources>
