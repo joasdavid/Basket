@@ -12,6 +12,18 @@ class ShoppingListState {
     val stores: List<Store>
         get() = mutableStores.toList()
 
+    fun itemsMatching(filter: StoreListFilter): List<ShoppingItem> {
+        return when (filter) {
+            StoreListFilter.All -> items
+            StoreListFilter.WithoutStore -> mutableItems.filter { it.storeId == null }
+            is StoreListFilter.ByStore -> mutableItems.filter { it.storeId == filter.storeId }
+        }
+    }
+
+    fun hasItemsWithoutStore(): Boolean {
+        return mutableItems.any { it.storeId == null }
+    }
+
     fun addItem(name: String, quantity: String? = null, storeId: String? = null): ShoppingItem? {
         val trimmedName = name.trim()
         if (trimmedName.isEmpty()) {

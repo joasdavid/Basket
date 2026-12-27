@@ -37,5 +37,10 @@ object ShoppingListTestTags {
     const val DELETE_STORE_CONFIRM = "delete_store_confirm"
     const val DELETE_STORE_CANCEL = "delete_store_cancel"
     const val STORE_OPTION_NONE = "store_option_none"
+    const val STORE_FILTER = "store_filter"
+    const val STORE_FILTER_ALL = "store_filter_all"
+    const val STORE_FILTER_NONE = "store_filter_none"
+    const val EMPTY_FILTERED_STATE = "empty_filtered_state"
     fun storeOption(storeId: String) = "store_option_$storeId"
+    fun storeFilter(storeId: String) = "store_filter_$storeId"
 }

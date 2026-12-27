@@ -15,6 +15,7 @@ fun ShoppingListRoute(
     val listState = remember { ShoppingListState() }
     var items by remember { mutableStateOf(listState.items) }
     var stores by remember { mutableStateOf(listState.stores) }
+    var storeFilter by remember { mutableStateOf<StoreListFilter>(StoreListFilter.All) }
     var showingStores by remember { mutableStateOf(false) }
     var isCreateDialogVisible by remember { mutableStateOf(false) }
     var itemBeingEdited by remember { mutableStateOf<ShoppingItem?>(null) }
@@ -26,6 +27,13 @@ fun ShoppingListRoute(
     fun refresh() {
         items = listState.items
         stores = listState.stores
+        val currentFilter = storeFilter
+        if (currentFilter is StoreListFilter.ByStore && stores.none { it.id == currentFilter.storeId }) {
+            storeFilter = StoreListFilter.All
+        }
+        if (currentFilter is StoreListFilter.WithoutStore && !listState.hasItemsWithoutStore()) {
+            storeFilter = StoreListFilter.All
+        }
     }
 
     BackHandler(enabled = showingStores) {
@@ -43,8 +51,12 @@ fun ShoppingListRoute(
         )
     } else {
         ShoppingListScreen(
-            items = items,
+            items = listState.itemsMatching(storeFilter),
             stores = stores,
+            storeFilter = storeFilter,
+            hasItemsWithoutStore = listState.hasItemsWithoutStore(),
+            isUnfilteredListEmpty = items.isEmpty(),
+            onStoreFilterSelected = { storeFilter = it },
             onAddItemClick = { isCreateDialogVisible = true },
             onItemClick = { itemBeingEdited = it },
             onPurchasedChange = { item, purchased ->

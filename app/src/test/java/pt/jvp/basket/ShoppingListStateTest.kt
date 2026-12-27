@@ -221,4 +221,69 @@ class ShoppingListStateTest {
         assertEquals(mercadona.id, state.items[1].storeId)
         assertNull(state.items[2].storeId)
     }
+
+    @Test
+    fun itemsMatching_returnsAllItemsWhenNoStoreIsSelected() {
+        val state = ShoppingListState()
+        val continente = state.addStore("Continente")!!
+        state.addItem("Leite", storeId = continente.id)
+        state.addItem("Pão")
+
+        assertEquals(listOf("Leite", "Pão"), state.itemsMatching(StoreListFilter.All).map { it.name })
+    }
+
+    @Test
+    fun itemsMatching_returnsOnlyItemsOfTheSelectedStoreInOriginalOrder() {
+        val state = ShoppingListState()
+        val continente = state.addStore("Continente")!!
+        val mercadona = state.addStore("Mercadona")!!
+        state.addItem("Leite", storeId = continente.id)
+        state.addItem("Pão", storeId = mercadona.id)
+        state.addItem("Ovos", storeId = continente.id)
+        state.addItem("Azeite")
+
+        assertEquals(
+            listOf("Leite", "Ovos"),
+            state.itemsMatching(StoreListFilter.ByStore(continente.id)).map { it.name },
+        )
+        assertEquals(
+            listOf("Pão"),
+            state.itemsMatching(StoreListFilter.ByStore(mercadona.id)).map { it.name },
+        )
+    }
+
+    @Test
+    fun itemsMatching_returnsEmptyWhenTheStoreHasNoItems() {
+        val state = ShoppingListState()
+        val continente = state.addStore("Continente")!!
+        state.addItem("Pão")
+
+        assertTrue(state.itemsMatching(StoreListFilter.ByStore(continente.id)).isEmpty())
+        assertEquals(listOf("Pão"), state.items.map { it.name })
+    }
+
+    @Test
+    fun itemsMatching_returnsOnlyItemsWithoutAStore() {
+        val state = ShoppingListState()
+        val continente = state.addStore("Continente")!!
+        state.addItem("Leite", storeId = continente.id)
+        state.addItem("Pão")
+        state.addItem("Ovos")
+
+        assertEquals(
+            listOf("Pão", "Ovos"),
+            state.itemsMatching(StoreListFilter.WithoutStore).map { it.name },
+        )
+        assertTrue(state.hasItemsWithoutStore())
+    }
+
+    @Test
+    fun hasItemsWithoutStore_isFalseWhenEveryItemHasAStore() {
+        val state = ShoppingListState()
+        val continente = state.addStore("Continente")!!
+        state.addItem("Leite", storeId = continente.id)
+
+        assertFalse(state.hasItemsWithoutStore())
+        assertTrue(state.itemsMatching(StoreListFilter.WithoutStore).isEmpty())
+    }
 }
