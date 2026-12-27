@@ -1,25 +1,38 @@
 package pt.jvp.basket
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import pt.jvp.basket.ui.theme.BasketTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -27,6 +40,9 @@ import pt.jvp.basket.ui.theme.BasketTheme
 fun ShoppingListScreen(
     items: List<ShoppingItem>,
     onAddItemClick: () -> Unit,
+    onItemClick: (ShoppingItem) -> Unit,
+    onPurchasedChange: (ShoppingItem, Boolean) -> Unit,
+    onDeleteRequest: (ShoppingItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -67,26 +83,100 @@ fun ShoppingListScreen(
                     .padding(innerPadding)
             ) {
                 items(items, key = { it.id }) { item ->
-                    ListItem(
-                        modifier = Modifier.testTag(ShoppingListTestTags.ITEM_ROW),
-                        headlineContent = {
-                            Text(
-                                text = item.name,
-                                modifier = Modifier.testTag(ShoppingListTestTags.ITEM_NAME),
-                            )
-                        },
-                        supportingContent = item.quantity?.let { quantity ->
-                            {
-                                Text(
-                                    text = quantity,
-                                    modifier = Modifier.testTag(ShoppingListTestTags.ITEM_QUANTITY),
-                                )
-                            }
-                        },
+                    ShoppingListRow(
+                        item = item,
+                        onItemClick = { onItemClick(item) },
+                        onPurchasedChange = { purchased -> onPurchasedChange(item, purchased) },
+                        onDeleteRequest = { onDeleteRequest(item) },
                     )
                 }
             }
         }
+    }
+}
+
+@Suppress("DEPRECATION")
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ShoppingListRow(
+    item: ShoppingItem,
+    onItemClick: () -> Unit,
+    onPurchasedChange: (Boolean) -> Unit,
+    onDeleteRequest: () -> Unit,
+) {
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart) {
+                onDeleteRequest()
+                false
+            } else {
+                value == SwipeToDismissBoxValue.Settled
+            }
+        },
+    )
+    val purchasedDescription = stringResource(
+        if (item.isPurchased) {
+            R.string.mark_item_not_purchased
+        } else {
+            R.string.mark_item_purchased
+        }
+    )
+    val textDecoration = if (item.isPurchased) {
+        TextDecoration.LineThrough
+    } else {
+        TextDecoration.None
+    }
+
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.errorContainer)
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.delete_item),
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+        },
+    ) {
+        ListItem(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(ShoppingListTestTags.ITEM_ROW)
+                .clickable(onClick = onItemClick),
+            leadingContent = {
+                Checkbox(
+                    checked = item.isPurchased,
+                    onCheckedChange = onPurchasedChange,
+                    modifier = Modifier
+                        .testTag(ShoppingListTestTags.ITEM_PURCHASED)
+                        .semantics { contentDescription = purchasedDescription },
+                )
+            },
+            headlineContent = {
+                Text(
+                    text = item.name,
+                    textDecoration = textDecoration,
+                    modifier = Modifier.testTag(ShoppingListTestTags.ITEM_NAME),
+                )
+            },
+            supportingContent = item.quantity?.let { quantity ->
+                {
+                    Text(
+                        text = quantity,
+                        textDecoration = textDecoration,
+                        modifier = Modifier.testTag(ShoppingListTestTags.ITEM_QUANTITY),
+                    )
+                }
+            },
+        )
     }
 }
 
@@ -97,6 +187,9 @@ fun ShoppingListScreenPreview() {
         ShoppingListScreen(
             items = emptyList(),
             onAddItemClick = {},
+            onItemClick = {},
+            onPurchasedChange = { _, _ -> },
+            onDeleteRequest = {},
         )
     }
 }

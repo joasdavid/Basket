@@ -14,10 +14,22 @@ fun ShoppingListRoute(
     val listState = remember { ShoppingListState() }
     var items by remember { mutableStateOf(listState.items) }
     var isCreateDialogVisible by remember { mutableStateOf(false) }
+    var itemBeingEdited by remember { mutableStateOf<ShoppingItem?>(null) }
+    var itemPendingDeletion by remember { mutableStateOf<ShoppingItem?>(null) }
+
+    fun refreshItems() {
+        items = listState.items
+    }
 
     ShoppingListScreen(
         items = items,
         onAddItemClick = { isCreateDialogVisible = true },
+        onItemClick = { itemBeingEdited = it },
+        onPurchasedChange = { item, purchased ->
+            listState.setPurchased(item.id, purchased)
+            refreshItems()
+        },
+        onDeleteRequest = { itemPendingDeletion = it },
         modifier = modifier,
     )
 
@@ -25,10 +37,33 @@ fun ShoppingListRoute(
         CreateItemDialog(
             onConfirm = { name, quantity ->
                 listState.addItem(name, quantity)
-                items = listState.items
+                refreshItems()
                 isCreateDialogVisible = false
             },
             onDismiss = { isCreateDialogVisible = false },
+        )
+    }
+
+    itemBeingEdited?.let { item ->
+        EditItemDialog(
+            item = item,
+            onConfirm = { name, quantity ->
+                listState.updateItem(item.id, name, quantity)
+                refreshItems()
+                itemBeingEdited = null
+            },
+            onDismiss = { itemBeingEdited = null },
+        )
+    }
+
+    itemPendingDeletion?.let { item ->
+        DeleteItemDialog(
+            onConfirm = {
+                listState.removeItem(item.id)
+                refreshItems()
+                itemPendingDeletion = null
+            },
+            onDismiss = { itemPendingDeletion = null },
         )
     }
 }
