@@ -1,4 +1,4 @@
-package pt.jvp.basket
+package pt.jvp.basket.presentation.list.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,20 +17,24 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
+import pt.jvp.basket.R
+import pt.jvp.basket.ShoppingListTestTags
+import pt.jvp.basket.domain.model.Store
+
 @Composable
-fun CreateStoreDialog(
-    isNameTaken: (String) -> Boolean,
-    onConfirm: (name: String) -> Unit,
+fun CreateItemDialog(
+    stores: List<Store>,
+    onConfirm: (name: String, quantity: String, storeId: String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
-    val trimmedName = name.trim()
-    val duplicate = trimmedName.isNotEmpty() && isNameTaken(trimmedName)
-    val canConfirm = trimmedName.isNotEmpty() && !duplicate
+    var quantity by remember { mutableStateOf("") }
+    var storeId by remember { mutableStateOf<String?>(null) }
+    val canConfirm = name.trim().isNotEmpty()
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.create_store_title)) },
+        title = { Text(text = stringResource(R.string.create_item_title)) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -41,24 +45,32 @@ fun CreateStoreDialog(
                     onValueChange = { name = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag(ShoppingListTestTags.CREATE_STORE_NAME),
-                    label = { Text(text = stringResource(R.string.store_name_label)) },
+                        .testTag(ShoppingListTestTags.CREATE_NAME),
+                    label = { Text(text = stringResource(R.string.item_name_label)) },
                     singleLine = true,
-                    isError = duplicate,
                 )
-                if (duplicate) {
-                    Text(
-                        text = stringResource(R.string.store_name_taken),
-                        modifier = Modifier.testTag(ShoppingListTestTags.CREATE_STORE_ERROR),
-                    )
-                }
+                OutlinedTextField(
+                    value = quantity,
+                    onValueChange = { quantity = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(ShoppingListTestTags.CREATE_QUANTITY),
+                    label = { Text(text = stringResource(R.string.item_quantity_label)) },
+                    singleLine = true,
+                )
+                StorePicker(
+                    stores = stores,
+                    selectedStoreId = storeId,
+                    onStoreSelected = { storeId = it },
+                    testTag = ShoppingListTestTags.CREATE_STORE,
+                )
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(name) },
+                onClick = { onConfirm(name, quantity, storeId) },
                 enabled = canConfirm,
-                modifier = Modifier.testTag(ShoppingListTestTags.CREATE_STORE_CONFIRM),
+                modifier = Modifier.testTag(ShoppingListTestTags.CREATE_CONFIRM),
             ) {
                 Text(text = stringResource(R.string.action_add))
             }
@@ -66,7 +78,7 @@ fun CreateStoreDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.testTag(ShoppingListTestTags.CREATE_STORE_CANCEL),
+                modifier = Modifier.testTag(ShoppingListTestTags.CREATE_CANCEL),
             ) {
                 Text(text = stringResource(R.string.action_cancel))
             }

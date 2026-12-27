@@ -1,4 +1,4 @@
-package pt.jvp.basket
+package pt.jvp.basket.presentation.stores.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,16 +31,20 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+
+import pt.jvp.basket.R
+import pt.jvp.basket.ShoppingListTestTags
+import pt.jvp.basket.domain.model.Store
+import pt.jvp.basket.presentation.stores.StoresIntent
+import pt.jvp.basket.presentation.stores.StoresUiState
 import pt.jvp.basket.ui.theme.BasketTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StoresScreen(
-    stores: List<Store>,
-    onBack: () -> Unit,
-    onAddStoreClick: () -> Unit,
-    onStoreClick: (Store) -> Unit,
-    onDeleteRequest: (Store) -> Unit,
+    state: StoresUiState,
+    onIntent: (StoresIntent) -> Unit,
+    isStoreNameTaken: (name: String, exceptId: String?) -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -50,7 +54,7 @@ fun StoresScreen(
                 title = { Text(text = stringResource(R.string.stores_title)) },
                 navigationIcon = {
                     IconButton(
-                        onClick = onBack,
+                        onClick = { onIntent(StoresIntent.BackClicked) },
                         modifier = Modifier.testTag(ShoppingListTestTags.STORES_BACK),
                     ) {
                         Icon(
@@ -63,7 +67,7 @@ fun StoresScreen(
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = onAddStoreClick,
+                onClick = { onIntent(StoresIntent.AddStoreClicked) },
                 modifier = Modifier.testTag(ShoppingListTestTags.ADD_STORE),
             ) {
                 Icon(
@@ -73,7 +77,7 @@ fun StoresScreen(
             }
         },
     ) { innerPadding ->
-        if (stores.isEmpty()) {
+        if (state.stores.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -91,15 +95,39 @@ fun StoresScreen(
                     .fillMaxSize()
                     .padding(innerPadding),
             ) {
-                items(stores, key = { it.id }) { store ->
+                items(state.stores, key = { it.id }) { store ->
                     StoreRow(
                         store = store,
-                        onStoreClick = { onStoreClick(store) },
-                        onDeleteRequest = { onDeleteRequest(store) },
+                        onStoreClick = { onIntent(StoresIntent.StoreClicked(store)) },
+                        onDeleteRequest = { onIntent(StoresIntent.DeleteRequested(store)) },
                     )
                 }
             }
         }
+    }
+
+    if (state.isCreateDialogVisible) {
+        CreateStoreDialog(
+            isNameTaken = { name -> isStoreNameTaken(name, null) },
+            onConfirm = { name -> onIntent(StoresIntent.CreateStoreConfirmed(name)) },
+            onDismiss = { onIntent(StoresIntent.CreateStoreDismissed) },
+        )
+    }
+
+    state.storeBeingEdited?.let { store ->
+        EditStoreDialog(
+            store = store,
+            isNameTaken = { name -> isStoreNameTaken(name, store.id) },
+            onConfirm = { name -> onIntent(StoresIntent.EditStoreConfirmed(name)) },
+            onDismiss = { onIntent(StoresIntent.EditStoreDismissed) },
+        )
+    }
+
+    state.storePendingDeletion?.let {
+        DeleteStoreDialog(
+            onConfirm = { onIntent(StoresIntent.DeleteConfirmed) },
+            onDismiss = { onIntent(StoresIntent.DeleteDismissed) },
+        )
     }
 }
 
@@ -161,11 +189,9 @@ private fun StoreRow(
 fun StoresScreenPreview() {
     BasketTheme {
         StoresScreen(
-            stores = emptyList(),
-            onBack = {},
-            onAddStoreClick = {},
-            onStoreClick = {},
-            onDeleteRequest = {},
+            state = StoresUiState(),
+            onIntent = {},
+            isStoreNameTaken = { _, _ -> false },
         )
     }
 }

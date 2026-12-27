@@ -1,4 +1,4 @@
-package pt.jvp.basket
+package pt.jvp.basket.presentation.list.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,20 +17,26 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
+import pt.jvp.basket.R
+import pt.jvp.basket.ShoppingListTestTags
+import pt.jvp.basket.domain.model.ShoppingItem
+import pt.jvp.basket.domain.model.Store
+
 @Composable
-fun CreateItemDialog(
+fun EditItemDialog(
+    item: ShoppingItem,
     stores: List<Store>,
     onConfirm: (name: String, quantity: String, storeId: String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var name by remember { mutableStateOf("") }
-    var quantity by remember { mutableStateOf("") }
-    var storeId by remember { mutableStateOf<String?>(null) }
+    var name by remember(item.id) { mutableStateOf(item.name) }
+    var quantity by remember(item.id) { mutableStateOf(item.quantity.orEmpty()) }
+    var storeId by remember(item.id) { mutableStateOf(item.storeId) }
     val canConfirm = name.trim().isNotEmpty()
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.create_item_title)) },
+        title = { Text(text = stringResource(R.string.edit_item_title)) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -41,7 +47,7 @@ fun CreateItemDialog(
                     onValueChange = { name = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag(ShoppingListTestTags.CREATE_NAME),
+                        .testTag(ShoppingListTestTags.EDIT_NAME),
                     label = { Text(text = stringResource(R.string.item_name_label)) },
                     singleLine = true,
                 )
@@ -50,7 +56,7 @@ fun CreateItemDialog(
                     onValueChange = { quantity = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag(ShoppingListTestTags.CREATE_QUANTITY),
+                        .testTag(ShoppingListTestTags.EDIT_QUANTITY),
                     label = { Text(text = stringResource(R.string.item_quantity_label)) },
                     singleLine = true,
                 )
@@ -58,7 +64,7 @@ fun CreateItemDialog(
                     stores = stores,
                     selectedStoreId = storeId,
                     onStoreSelected = { storeId = it },
-                    testTag = ShoppingListTestTags.CREATE_STORE,
+                    testTag = ShoppingListTestTags.EDIT_STORE,
                 )
             }
         },
@@ -66,15 +72,15 @@ fun CreateItemDialog(
             TextButton(
                 onClick = { onConfirm(name, quantity, storeId) },
                 enabled = canConfirm,
-                modifier = Modifier.testTag(ShoppingListTestTags.CREATE_CONFIRM),
+                modifier = Modifier.testTag(ShoppingListTestTags.EDIT_CONFIRM),
             ) {
-                Text(text = stringResource(R.string.action_add))
+                Text(text = stringResource(R.string.action_save))
             }
         },
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.testTag(ShoppingListTestTags.CREATE_CANCEL),
+                modifier = Modifier.testTag(ShoppingListTestTags.EDIT_CANCEL),
             ) {
                 Text(text = stringResource(R.string.action_cancel))
             }

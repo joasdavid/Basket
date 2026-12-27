@@ -1,4 +1,4 @@
-package pt.jvp.basket
+package pt.jvp.basket.domain.model
 
 data class ShoppingItem(
     val id: String,
