@@ -11,4 +11,6 @@ interface StoreRepository {
     fun update(store: Store): Boolean
 
     fun remove(id: String): Boolean
+
+    fun clear()
 }

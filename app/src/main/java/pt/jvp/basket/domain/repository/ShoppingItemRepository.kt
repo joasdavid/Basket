@@ -15,4 +15,6 @@ interface ShoppingItemRepository {
     fun clearStoreId(storeId: String)
 
     fun updateOrders(ordersById: Map<String, Int>): Boolean
+
+    fun clear()
 }
