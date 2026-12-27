@@ -12,6 +12,39 @@ This repository tracks MVP work as [GitHub issues](https://github.com/joasdavid/
 
 Do not rely on `gh issue edit` or REST issue updates from the agent environment for status—the integration token typically cannot write issues. Actions handle pickup and completion.
 
+## Commits ([Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/))
+
+Each commit message uses:
+
+```text
+<type>(<optional scope>): <description>
+
+[optional body]
+
+[optional footer(s)]
+```
+
+- **type:** `feat` (new behaviour), `fix` (bug fix), or common chores: `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+- **scope:** optional area, e.g. `android`, `list`, `stores`.
+- **description:** short, imperative, lowercase (no period at the end).
+- **breaking change:** `feat!:` / `fix!:` in the subject, or a `BREAKING CHANGE:` footer.
+
+Examples:
+
+```text
+feat(android): add compose screen for creating items
+fix(list): preserve order after drag reorder
+docs: describe ticket lifecycle in AGENTS.md
+```
+
+Use one logical change per commit when practical.
+
+## Pull requests
+
+Match the same pattern in the **PR title** so a squash merge stays conventional (GitHub uses the PR title as the default squash commit).
+
+Fill in [.github/pull_request_template.md](.github/pull_request_template.md): summary, `Fixes #N`, and test plan before marking ready to merge.
+
 ## Parsing rules (automation)
 
 Workflows read issue numbers from:
